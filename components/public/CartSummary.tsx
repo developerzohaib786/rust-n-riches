@@ -1,5 +1,6 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatPrice } from "@/lib/utils";
+import { SALE, saleDiscount } from "@/lib/sale";
 
 interface CartSummaryProps {
   subtotal: number;
@@ -10,7 +11,9 @@ interface CartSummaryProps {
 }
 
 export function CartSummary({ subtotal, shipping, freeShippingThreshold, children }: CartSummaryProps) {
-  const total = subtotal + (shipping ?? 0);
+  // Preview only: the server applies the discount again when the order is placed.
+  const discount = saleDiscount(subtotal);
+  const total = subtotal - discount + (shipping ?? 0);
   const remainingForFree =
     freeShippingThreshold != null && shipping !== null && shipping > 0
       ? freeShippingThreshold - subtotal
@@ -26,6 +29,14 @@ export function CartSummary({ subtotal, shipping, freeShippingThreshold, childre
           <span>Subtotal</span>
           <span className="text-text-primary">{formatPrice(subtotal)}</span>
         </div>
+        {discount > 0 && (
+          <div className="flex justify-between text-text-secondary">
+            <span>
+              {SALE.name} ({SALE.percent}% off)
+            </span>
+            <span className="text-success">−{formatPrice(discount)}</span>
+          </div>
+        )}
         <div className="flex justify-between text-text-secondary">
           <span>Delivery</span>
           <span className="text-text-primary">

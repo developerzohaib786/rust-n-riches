@@ -9,6 +9,7 @@ import {
   DEFAULT_SHIPPING_FEE,
 } from "@/lib/utils";
 import { clientIp, rateLimit } from "@/lib/rate-limit";
+import { saleDiscount } from "@/lib/sale";
 
 // Public endpoint (guest checkout). Deliberately NOT covered by the auth middleware.
 export async function POST(request: Request) {
@@ -127,6 +128,8 @@ export async function POST(request: Request) {
         });
 
         const subtotal = orderItems.reduce((sum, item) => sum + item.total, 0);
+        // Sale discount is decided here, on the server, from the time the order is placed.
+        const discount = saleDiscount(subtotal);
 
         const settings = await tx.storeSettings.findUnique({ where: { id: "store" } });
         const shippingFee = Math.round(
@@ -146,14 +149,17 @@ export async function POST(request: Request) {
             city,
             notes: notes || null,
             subtotal,
+            discount,
             shippingFee,
-            total: subtotal + shippingFee,
+            total: subtotal - discount + shippingFee,
             items: { create: orderItems },
           },
           select: { id: true, orderNumber: true },
         });
       },
-      { timeout: 20000 }
+      // maxWait: Neon can take several seconds to wake from idle before a transaction can
+      // start; the 2s default made the first checkout after a quiet period fail (P2028).
+      { maxWait: 15000, timeout: 20000 }
     );
 
     return NextResponse.json(order, { status: 201 });

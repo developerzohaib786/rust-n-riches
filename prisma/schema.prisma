@@ -76,6 +76,7 @@ model Order {
   paymentMethod PaymentMethod @default(COD)
   paymentStatus PaymentStatus @default(UNPAID)
   subtotal      Float
+  discount      Float         @default(0) // sale discount taken off the subtotal
   shippingFee   Float         @default(0)
   total         Float
   items         OrderItem[]

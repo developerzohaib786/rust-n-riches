@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { HeroSlideshow } from "@/components/public/HeroSlideshow";
 import { CategoryAccordion } from "@/components/public/CategoryAccordion";
-import { NewArrivalsPopup } from "@/components/public/NewArrivalsPopup";
+import { HomePopups } from "@/components/public/HomePopups";
 import { ProductCard } from "@/components/public/ProductCard";
 import { DEFAULT_FREE_SHIPPING_THRESHOLD, formatPrice } from "@/lib/utils";
 
@@ -50,8 +50,8 @@ export default async function HomePage() {
 
   return (
     <div>
-      <NewArrivalsPopup
-        products={featuredProducts.map((p) => ({
+      <HomePopups
+        newArrivals={featuredProducts.map((p) => ({
           id: p.id,
           name: p.name,
           imageUrl: p.imageUrl,

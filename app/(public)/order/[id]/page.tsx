@@ -127,6 +127,12 @@ export default async function OrderPage({ params }: OrderPageProps) {
               <span>Subtotal</span>
               <span className="text-text-primary">{formatPrice(order.subtotal)}</span>
             </div>
+            {order.discount > 0 && (
+              <div className="flex justify-between text-text-secondary">
+                <span>Sale discount</span>
+                <span className="text-success">−{formatPrice(order.discount)}</span>
+              </div>
+            )}
             <div className="flex justify-between text-text-secondary">
               <span>Delivery</span>
               <span className="text-text-primary">
