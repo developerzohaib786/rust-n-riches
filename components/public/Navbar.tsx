@@ -2,8 +2,9 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Gem, Menu, ShoppingCart, X } from "lucide-react";
+import { Gem, Menu, Package, ShoppingCart, X } from "lucide-react";
 
+import { Button } from "@/components/ui/button";
 import { useCart } from "@/lib/cart";
 
 interface NavbarProps {
@@ -49,6 +50,12 @@ export function Navbar({ storeName = "AQSAURA", logoUrl }: NavbarProps) {
         </nav>
 
         <div className="flex shrink-0 items-center gap-3">
+          <Button asChild size="sm">
+            <Link href="/build-your-bundle" onClick={() => setMenuOpen(false)}>
+              <Package />
+              Build a Bundle
+            </Link>
+          </Button>
           <Link
             href="/cart"
             className="relative text-text-secondary hover:text-text-primary"

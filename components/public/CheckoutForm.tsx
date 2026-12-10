@@ -90,6 +90,7 @@ export function CheckoutForm() {
             color: line.color ?? null,
             design: line.design ?? null,
             pack: Boolean(line.packSize),
+            bundleId: line.bundleId ?? null,
             quantity: line.quantity,
           })),
           website: honeypot.current?.value ?? "",
@@ -281,6 +282,7 @@ export function CheckoutForm() {
 
           <CartSummary
             subtotal={subtotal}
+            lines={lines}
             shipping={shipping}
             freeShippingThreshold={rules?.freeShippingThreshold}
           >

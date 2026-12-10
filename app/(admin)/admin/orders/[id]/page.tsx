@@ -118,7 +118,7 @@ export default async function AdminOrderPage({ params }: AdminOrderPageProps) {
               </div>
               {order.discount > 0 && (
                 <div className="flex justify-between text-text-secondary">
-                  <span>Sale discount</span>
+                  <span>Discount</span>
                   <span className="text-success">−{formatPrice(order.discount)}</span>
                 </div>
               )}

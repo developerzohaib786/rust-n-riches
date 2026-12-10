@@ -67,6 +67,8 @@ export const checkoutItemSchema = z.object({
   design: z.string().trim().max(60).nullish(),
   // true when bought as the product's pack (price and size come from the database).
   pack: z.boolean().optional(),
+  // Set on every piece of a "build your own bundle"; the server verifies the bundle is complete.
+  bundleId: z.string().trim().min(1).max(64).nullish(),
   quantity: z
     .number()
     .int()

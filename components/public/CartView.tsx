@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
+import { BUNDLE_PERCENT } from "@/lib/bundle";
 import { CartSummary } from "@/components/public/CartSummary";
 import { lineKey, piecesPer, useCart, type ShippingRules } from "@/lib/cart";
 import { calculateShipping, formatPrice } from "@/lib/utils";
@@ -109,6 +110,11 @@ export function CartView() {
                   </Badge>
                 ) : (
                   <div className="flex items-center justify-between">
+                    {line.bundleId ? (
+                      <Badge variant="success" className="w-fit">
+                        Bundle · {BUNDLE_PERCENT}% off
+                      </Badge>
+                    ) : (
                     <div className="flex items-center rounded-lg border border-border">
                       <Button
                         type="button"
@@ -141,6 +147,7 @@ export function CartView() {
                         <Plus />
                       </Button>
                     </div>
+                    )}
                     <span className="text-base font-semibold text-text-primary">
                       {formatPrice(line.price * line.quantity)}
                     </span>
@@ -155,6 +162,7 @@ export function CartView() {
         <div>
           <CartSummary
             subtotal={subtotal}
+            lines={lines}
             shipping={shipping}
             freeShippingThreshold={rules?.freeShippingThreshold}
           >

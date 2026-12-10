@@ -18,6 +18,11 @@ export interface CartLine {
   // Set when this line is the product's pack: pieces per pack. price/unit are the pack's.
   // Quantity then counts packs, and stock (in pieces) is shared with the single option.
   packSize?: number | null;
+  // Set when the line was added through "Build your own bundle". Lines sharing a bundleId
+  // form one bundle: at least bundleMin pieces, one per category (bundleCategoryId).
+  bundleId?: string | null;
+  bundleCategoryId?: string | null;
+  bundleMin?: number | null;
   quantity: number;
   // Set by refresh() when the product was deactivated or deleted since it was added.
   unavailable?: boolean;
@@ -45,8 +50,8 @@ interface CartContextValue {
 const STORAGE_KEY = "aqsaura-cart-v1";
 
 // A cart line is identified by product + colour, so the same product in two colours is two lines.
-export function lineKey(line: { productId: string; color?: string | null; design?: string | null; packSize?: number | null }) {
-  return `${line.productId}::${line.color ?? ""}::${line.design ?? ""}::${line.packSize ?? ""}`;
+export function lineKey(line: { productId: string; color?: string | null; design?: string | null; packSize?: number | null; bundleId?: string | null }) {
+  return `${line.productId}::${line.color ?? ""}::${line.design ?? ""}::${line.packSize ?? ""}::${line.bundleId ?? ""}`;
 }
 
 // Pieces of stock one unit of this line uses (a pack uses packSize pieces).
