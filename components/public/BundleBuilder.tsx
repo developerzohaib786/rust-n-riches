@@ -22,46 +22,48 @@ export interface BundleCategory {
 
 interface Pick {
   product: BundleProduct;
+  categoryName: string;
   color: string | null;
 }
 
 export function BundleBuilder({ categories }: { categories: BundleCategory[] }) {
   const { addItem } = useCart();
   const { toast } = useToast();
-  // One pick per category: categoryId -> chosen product (+ optional colour).
+  // Any number of products, from any categories: productId -> pick (+ optional colour).
   const [picks, setPicks] = useState<Record<string, Pick>>({});
   const [added, setAdded] = useState(false);
 
-  const chosen = categories.flatMap((c) => (picks[c.id] ? [{ category: c, pick: picks[c.id] }] : []));
-  const minItems = bundleMinFor(categories.length);
+  const productCount = categories.reduce((sum, c) => sum + c.products.length, 0);
+  const chosen = Object.values(picks);
+  const minItems = bundleMinFor(productCount);
   const complete = chosen.length >= minItems;
-  const subtotal = useMemo(() => chosen.reduce((sum, { pick }) => sum + pick.product.price, 0), [chosen]);
+  const subtotal = useMemo(() => chosen.reduce((sum, pick) => sum + pick.product.price, 0), [chosen]);
   const discount = complete ? Math.round((subtotal * BUNDLE_PERCENT) / 100) : 0;
   const total = subtotal - discount;
   const needMore = Math.max(0, minItems - chosen.length);
 
-  function select(category: BundleCategory, product: BundleProduct) {
+  function toggle(category: BundleCategory, product: BundleProduct) {
     setAdded(false);
     setPicks((prev) => {
-      // Clicking the selected product again clears the choice.
-      if (prev[category.id]?.product.productId === product.productId) {
+      // Clicking a selected product again removes it.
+      if (prev[product.productId]) {
         const rest = { ...prev };
-        delete rest[category.id];
+        delete rest[product.productId];
         return rest;
       }
-      return { ...prev, [category.id]: { product, color: null } };
+      return { ...prev, [product.productId]: { product, categoryName: category.name, color: null } };
     });
   }
 
-  function setColor(categoryId: string, color: string | null) {
-    setPicks((prev) => (prev[categoryId] ? { ...prev, [categoryId]: { ...prev[categoryId], color } } : prev));
+  function setColor(productId: string, color: string | null) {
+    setPicks((prev) => (prev[productId] ? { ...prev, [productId]: { ...prev[productId], color } } : prev));
   }
 
-  function clearPick(categoryId: string) {
+  function removePick(productId: string) {
     setAdded(false);
     setPicks((prev) => {
       const rest = { ...prev };
-      delete rest[categoryId];
+      delete rest[productId];
       return rest;
     });
   }
@@ -70,7 +72,7 @@ export function BundleBuilder({ categories }: { categories: BundleCategory[] }) 
     let failed = 0;
     // Tags every piece so the cart and checkout can recognise the bundle.
     const bundleId = crypto.randomUUID();
-    for (const { category, pick } of chosen) {
+    for (const pick of chosen) {
       const product: CartProductInput = {
         productId: pick.product.productId,
         name: pick.product.name,
@@ -80,7 +82,6 @@ export function BundleBuilder({ categories }: { categories: BundleCategory[] }) 
         stock: pick.product.stock,
         color: pick.color,
         bundleId,
-        bundleCategoryId: category.id,
         bundleMin: minItems,
       };
       const result = addItem(product, 1);
@@ -111,32 +112,33 @@ export function BundleBuilder({ categories }: { categories: BundleCategory[] }) 
     <div className="grid gap-8 lg:grid-cols-[1fr_320px]">
       <div className="flex flex-col gap-10">
         {categories.map((category, index) => {
-          const pick = picks[category.id];
+          const selectedHere = category.products.filter((p) => picks[p.productId]).length;
           return (
             <section key={category.id} aria-labelledby={`cat-${category.id}`}>
               <div className="mb-4 flex items-center gap-3">
                 <span
                   className={cn(
                     "flex h-7 w-7 items-center justify-center rounded-full text-xs font-semibold",
-                    pick ? "bg-primary text-white" : "border border-border text-text-secondary"
+                    selectedHere > 0 ? "bg-primary text-white" : "border border-border text-text-secondary"
                   )}
                 >
-                  {pick ? <Check className="h-4 w-4" /> : index + 1}
+                  {selectedHere > 0 ? selectedHere : index + 1}
                 </span>
                 <h2 id={`cat-${category.id}`} className="font-serif text-2xl font-medium text-text-primary">
-                  Choose your {category.name}
+                  {category.name}
                 </h2>
-                <span className="text-xs text-text-secondary">Pick 1</span>
+                <span className="text-xs text-text-secondary">Pick as many as you like</span>
               </div>
 
               <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
                 {category.products.map((product) => {
-                  const active = pick?.product.productId === product.productId;
+                  const pick = picks[product.productId];
+                  const active = Boolean(pick);
                   return (
                     <div key={product.productId} className="flex flex-col">
                       <button
                         type="button"
-                        onClick={() => select(category, product)}
+                        onClick={() => toggle(category, product)}
                         aria-pressed={active}
                         className={cn(
                           "group relative overflow-hidden rounded-xl border bg-surface text-left transition",
@@ -172,7 +174,7 @@ export function BundleBuilder({ categories }: { categories: BundleCategory[] }) 
                                 type="button"
                                 role="radio"
                                 aria-checked={on}
-                                onClick={() => setColor(category.id, on ? null : name)}
+                                onClick={() => setColor(product.productId, on ? null : name)}
                                 className={cn(
                                   "rounded-full border px-3 py-1 text-xs transition",
                                   on
@@ -199,13 +201,13 @@ export function BundleBuilder({ categories }: { categories: BundleCategory[] }) 
         <div className="rounded-xl border border-border bg-surface p-5">
           <h2 className="font-serif text-xl font-medium text-text-primary">Your bundle</h2>
           <p className="mt-1 text-xs text-text-secondary">
-            {chosen.length} selected · choose at least {minItems}, one per category
+            {chosen.length} selected · choose at least {minItems}
           </p>
 
           {chosen.length > 0 ? (
             <ul className="mt-4 flex flex-col gap-3">
-              {chosen.map(({ category, pick }) => (
-                <li key={category.id} className="flex items-center gap-3 text-sm">
+              {chosen.map((pick) => (
+                <li key={pick.product.productId} className="flex items-center gap-3 text-sm">
                   <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-muted">
                     {pick.product.imageUrl ? (
                       // eslint-disable-next-line @next/next/no-img-element
@@ -215,7 +217,7 @@ export function BundleBuilder({ categories }: { categories: BundleCategory[] }) 
                     )}
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className="text-xs uppercase tracking-wider text-text-secondary">{category.name}</p>
+                    <p className="text-xs uppercase tracking-wider text-text-secondary">{pick.categoryName}</p>
                     <p className="truncate text-text-primary">
                       {pick.product.name}
                       {pick.color ? ` · ${pick.color}` : ""}
@@ -224,7 +226,7 @@ export function BundleBuilder({ categories }: { categories: BundleCategory[] }) 
                   </div>
                   <button
                     type="button"
-                    onClick={() => clearPick(category.id)}
+                    onClick={() => removePick(pick.product.productId)}
                     aria-label={`Remove ${pick.product.name}`}
                     className="text-text-secondary hover:text-text-primary"
                   >
@@ -273,7 +275,7 @@ export function BundleBuilder({ categories }: { categories: BundleCategory[] }) 
           )}
           {!complete && (
             <p className="mt-2 text-center text-xs text-text-secondary">
-              Select at least {minItems} items from different categories to continue.
+              Select at least {minItems} items to continue.
             </p>
           )}
         </div>

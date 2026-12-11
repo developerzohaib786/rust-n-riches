@@ -19,9 +19,8 @@ export interface CartLine {
   // Quantity then counts packs, and stock (in pieces) is shared with the single option.
   packSize?: number | null;
   // Set when the line was added through "Build your own bundle". Lines sharing a bundleId
-  // form one bundle: at least bundleMin pieces, one per category (bundleCategoryId).
+  // form one bundle: at least bundleMin different products, any categories.
   bundleId?: string | null;
-  bundleCategoryId?: string | null;
   bundleMin?: number | null;
   quantity: number;
   // Set by refresh() when the product was deactivated or deleted since it was added.

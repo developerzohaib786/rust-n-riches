@@ -2,17 +2,17 @@ import { isSaleActive, SALE } from "@/lib/sale";
 
 // "Build your own bundle": one piece from every category earns this discount.
 export const BUNDLE_PERCENT = 12;
-// A bundle needs at least this many pieces, each from a different category.
+// A bundle needs at least this many different products (any categories, no upper limit).
 export const BUNDLE_MIN_ITEMS = 3;
 
-/** Pieces needed for the discount, given how many categories can be chosen from. */
-export function bundleMinFor(categoryCount: number) {
-  return Math.max(1, Math.min(BUNDLE_MIN_ITEMS, categoryCount));
+/** Pieces needed for the discount, given how many products can be chosen from. */
+export function bundleMinFor(productCount: number) {
+  return Math.max(1, Math.min(BUNDLE_MIN_ITEMS, productCount));
 }
 
 export interface BundleLineInfo {
   bundleId?: string | null;
-  bundleCategoryId?: string | null;
+  productId: string;
   bundleMin?: number | null;
   quantity: number;
   packSize?: number | null;
@@ -21,8 +21,8 @@ export interface BundleLineInfo {
 }
 
 /**
- * Subtotal of the cart lines that form a valid bundle: at least bundleMin pieces, once each,
- * from different categories.
+ * Subtotal of the cart lines that form a valid bundle: at least bundleMin pieces, each a
+ * different product bought once, from any categories.
  * Client-side preview only: the server re-checks against the database.
  */
 export function completeBundleSubtotal(lines: BundleLineInfo[]) {
@@ -34,11 +34,11 @@ export function completeBundleSubtotal(lines: BundleLineInfo[]) {
   let subtotal = 0;
   for (const group of Array.from(groups.values())) {
     const min = group[0].bundleMin ?? 0;
-    const categories = new Set(group.map((l) => l.bundleCategoryId));
+    const products = new Set(group.map((l) => l.productId));
     const valid =
       min > 0 &&
       group.length >= min &&
-      categories.size === group.length &&
+      products.size === group.length &&
       group.every((l) => l.quantity === 1 && !l.packSize && !l.unavailable);
     if (valid) subtotal += group.reduce((sum, l) => sum + l.price, 0);
   }
@@ -68,4 +68,14 @@ export function calculateDiscount(subtotal: number, bundleSubtotal: number, now 
     bundle: bundleIsBetter ? bundleDiscount : 0,
     sale: otherSale + (bundleIsBetter ? 0 : bundleDiscount),
   };
+}
+
+// 12.12 event: the bundle popup is shown on the homepage until the end of 12 Dec 2026 (Pakistan time).
+export const DOUBLE_TWELVE = {
+  start: new Date("2026-12-01T00:00:00+05:00"),
+  end: new Date("2026-12-13T00:00:00+05:00"), // exclusive
+};
+
+export function isDoubleTwelveActive(now = new Date()) {
+  return now >= DOUBLE_TWELVE.start && now < DOUBLE_TWELVE.end;
 }

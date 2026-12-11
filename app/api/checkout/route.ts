@@ -67,28 +67,23 @@ export async function POST(request: Request) {
         const productsById = new Map(dbProducts.map((p) => [p.id, p]));
 
         // A bundle earns its discount only if it holds at least BUNDLE_MIN_ITEMS pieces (no packs),
-        // each from a different category that currently has something in stock. Verified here, never trusted from the client.
+        // each a different product. Verified here, never trusted from the client.
         const bundleLines = new Map<string, { productId: string; pack: boolean; quantity: number }[]>();
         for (const { productId, pack, quantity, bundleId } of Array.from(lineQuantities.values())) {
           if (bundleId) bundleLines.set(bundleId, [...(bundleLines.get(bundleId) ?? []), { productId, pack, quantity }]);
         }
         if (bundleLines.size > 0) {
-          const stocked = await tx.product.findMany({
-            where: { isActive: true, stock: { gt: 0 } },
-            select: { categoryId: true },
-          });
-          const required = new Set(stocked.map((p) => p.categoryId));
+          const stockedCount = await tx.product.count({ where: { isActive: true, stock: { gt: 0 } } });
           for (const group of Array.from(bundleLines.values())) {
-            const cats = new Set(group.map((l) => productsById.get(l.productId)?.categoryId));
+            const distinct = new Set(group.map((l) => l.productId));
             const valid =
-              group.length >= bundleMinFor(required.size) &&
-              cats.size === group.length &&
-              group.every((l) => l.quantity === 1 && !l.pack) &&
-              Array.from(cats).every((c) => c && required.has(c));
+              group.length >= bundleMinFor(stockedCount) &&
+              distinct.size === group.length &&
+              group.every((l) => l.quantity === 1 && !l.pack);
             if (!valid) {
               throw new ApiError(
                 400,
-                `Your bundle needs at least ${bundleMinFor(required.size)} items from different categories to get the ${BUNDLE_PERCENT}% discount. Please add more or remove it from your cart.`
+                `Your bundle needs at least ${bundleMinFor(stockedCount)} different items to get the ${BUNDLE_PERCENT}% discount. Please add more or remove it from your cart.`
               );
             }
           }

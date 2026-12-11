@@ -39,7 +39,7 @@ export default async function BuildYourBundlePage() {
       })),
     }));
 
-  const minItems = bundleMinFor(data.length);
+  const minItems = bundleMinFor(data.reduce((sum, c) => sum + c.products.length, 0));
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
@@ -49,7 +49,7 @@ export default async function BuildYourBundlePage() {
           Build Your Own Bundle
         </h1>
         <p className="mx-auto mt-3 max-w-xl text-sm text-text-secondary">
-          Choose at least {minItems} pieces, one from each category you like, and save{" "}
+          Choose at least {minItems} pieces, as many as you like from any category, and save{" "}
           {BUNDLE_PERCENT}% on the whole set.
         </p>
         <p className="mx-auto mt-4 w-fit rounded-full bg-primary/10 px-4 py-1.5 text-xs font-semibold uppercase tracking-wider text-primary">

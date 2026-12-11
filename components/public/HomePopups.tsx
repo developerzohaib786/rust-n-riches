@@ -2,17 +2,20 @@
 
 import { useState } from "react";
 
+import { BundlePopup } from "@/components/public/BundlePopup";
 import { NewArrivalsPopup, type NewArrival } from "@/components/public/NewArrivalsPopup";
 import { SaleBannerPopup } from "@/components/public/SaleBannerPopup";
 
-/** Shows the sale banner first, then the new-arrivals popup once it is closed. */
+/** Popups shown one after another: sale banner, then the 12.12 bundle, then new arrivals. */
 export function HomePopups({ newArrivals }: { newArrivals: NewArrival[] }) {
   const [saleDone, setSaleDone] = useState(false);
+  const [bundleDone, setBundleDone] = useState(false);
 
   return (
     <>
       <SaleBannerPopup onDone={() => setSaleDone(true)} />
-      {saleDone && <NewArrivalsPopup products={newArrivals} />}
+      {saleDone && <BundlePopup onDone={() => setBundleDone(true)} />}
+      {bundleDone && <NewArrivalsPopup products={newArrivals} />}
     </>
   );
 }
